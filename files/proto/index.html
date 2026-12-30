@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>그래서 얼마야 프로토타입</title>
+<style>
+/* One 402x874 phone screen, scaled to the frame. Screens are the Figma exports; only the flow's buttons are live. */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#fff;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{font-family:'Apple SD Gothic Neo','Pretendard','Malgun Gothic',sans-serif}
+.stage{position:absolute;left:0;top:0;width:402px;height:874px;transform-origin:0 0;overflow:hidden;background:#fff}
+.screen{position:absolute;inset:0;background:#fff center/100% 100% no-repeat;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .35s ease}
+.screen[hidden]{display:block;visibility:hidden}
+.screen.out-left{transform:translateX(-28%)}
+.screen.out-right{transform:translateX(100%)}
+.screen.fade{opacity:0}
+.hot{position:absolute;cursor:pointer;border-radius:12px}
+.typed{position:absolute;left:104px;top:84px;width:262px;height:52px;display:flex;align-items:center;padding-left:4px;background:#f4f5f4;font-size:15.5px;color:#222;letter-spacing:-.01em;opacity:0}
+.typed.on{opacity:1}
+.typed.on::after{content:'';width:1.5px;height:19px;margin-left:2px;background:#16a34a;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+/* The status bar (time, island, battery) stays put while screens change under it; the sheet dim covers it as on iOS. */
+.status{position:absolute;left:0;top:0;width:402px;height:58px;z-index:5;background:#fff url(project-03-proto-01.webp) center top/402px 874px no-repeat;pointer-events:none}
+.dim{position:absolute;inset:0;z-index:6;background:rgb(0 0 0 / .45);opacity:0;pointer-events:none;transition:opacity .35s ease}
+.dim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:7;height:643px;border-radius:22px 22px 0 0;overflow:hidden;background:#fff url(project-03-proto-05.webp) center top/100% auto no-repeat;transform:translateY(100%);transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.sheet.on{transform:none}
+.toast{position:absolute;z-index:8;left:50%;bottom:112px;translate:-50% 0;padding:12px 18px;border-radius:999px;background:rgb(20 20 20 / .88);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;opacity:0;transform:translateY(10px);transition:opacity .3s ease,transform .3s ease;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.finger{position:absolute;left:0;top:0;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgb(0 0 0 / .18);box-shadow:0 0 0 2px rgb(255 255 255 / .85),0 4px 14px rgb(0 0 0 / .18);opacity:0;pointer-events:none;transition:left .63s cubic-bezier(.45,0,.2,1),top .63s cubic-bezier(.45,0,.2,1),opacity .3s ease,scale .15s ease;z-index:20}
+.finger.on{opacity:1}
+.finger.tap{scale:.8}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+ <section class="screen" data-s="home" style="background-image:url(project-03-proto-01.webp)">
+  <span class="hot" data-go="search" style="left:20px;top:364px;width:362px;height:60px"></span>
+ </section>
+ <section class="screen out-right" data-s="search" hidden style="background-image:url(project-03-proto-02.webp)">
+  <span class="hot" data-go="back" style="left:8px;top:88px;width:44px;height:48px"></span>
+  <div class="typed" id="typed"></div>
+  <span class="hot" data-go="type" style="left:52px;top:80px;width:330px;height:60px"></span>
+  <span class="hot" data-go="type" style="left:0;top:528px;width:402px;height:346px;border-radius:0"></span>
+ </section>
+ <section class="screen fade" data-s="result" hidden style="background-image:url(project-03-proto-03.webp)">
+  <span class="hot" data-go="search" style="left:20px;top:150px;width:362px;height:60px"></span>
+  <span class="hot" data-go="detail" style="left:20px;top:372px;width:176px;height:270px"></span>
+ </section>
+ <section class="screen out-right" data-s="detail" hidden style="background-image:url(project-03-proto-04.webp)">
+  <span class="hot" data-go="back" style="left:8px;top:76px;width:44px;height:44px"></span>
+  <span class="hot" data-go="sheet" style="left:20px;top:763px;width:362px;height:68px"></span>
+ </section>
+ <div class="status" aria-hidden="true"></div>
+ <div class="dim" id="dim" data-go="close"></div>
+ <div class="sheet" id="sheet">
+  <span class="hot" data-go="close" style="left:340px;top:26px;width:52px;height:46px"></span>
+  <span class="hot" data-go="pick" style="left:20px;top:555px;width:362px;height:68px"></span>
+ </div>
+ <div class="toast" id="toast">장바구니에 담았어요</div>
+ <div class="finger" id="finger"></div>
+</div>
+<script>
+(()=>{
+ const stage=document.getElementById('stage'),finger=document.getElementById('finger'),typed=document.getElementById('typed');
+ const sheet=document.getElementById('sheet'),dim=document.getElementById('dim'),toast=document.getElementById('toast');
+ const screens={};document.querySelectorAll('.screen').forEach(s=>screens[s.dataset.s]=s);
+ // Fill the frame exactly (its ratio differs by ~2.5%) so the status bar lines up with the frame's island.
+ let sx=1,sy=1;const fit=()=>{sx=innerWidth/402;sy=innerHeight/874;stage.style.transform=`scale(${sx},${sy})`;};fit();addEventListener('resize',fit);
+ // The demo runs at 0.9x its authored pauses (10% quicker).
+ const wait=ms=>new Promise(r=>setTimeout(r,ms*.9));
+ // First pass: the finger sets off almost at once, so a visitor who only skims the headline still sees this is live, not a picture.
+ let first=true;
+ let cur='home',history=[],busy=false,restart=0;
+
+ // Screen changes: forward pushes from the right (search results fade in), back slides the other way.
+ const show=(to,back=false)=>{
+  if(to===cur)return;const from=screens[cur],next=screens[to];
+  next.hidden=false;next.style.transition='none';next.className='screen '+(to==='result'?'fade':back?'out-left':'out-right');void next.offsetWidth;next.style.transition='';
+  next.className='screen';next.style.zIndex=back?1:2;from.style.zIndex=back?2:1;
+  from.className='screen '+(back?'out-right':to==='result'?'':'out-left');
+  // Hide the old screen only once the new one has fully arrived, so a slow frame never leaves the phone blank.
+  Promise.allSettled(next.getAnimations().map(a=>a.finished)).then(()=>{if(cur!==from.dataset.s)from.hidden=true;});
+  if(!back)history.push(cur);cur=to;
+  if(to==='search'){typed.textContent='';typed.classList.remove('on');}
+ };
+ const closeSheet=()=>{sheet.classList.remove('on');dim.classList.remove('on');};
+ const actions={
+  search:()=>show('search'),
+  back:()=>{closeSheet();show(history.pop()||'home',true);},
+  async type(){if(busy||typed.textContent)return;busy=true;typed.classList.add('on');for(const ch of '안동 사과'){typed.textContent+=ch;await wait(170);}await wait(350);busy=false;show('result');},
+  detail:()=>show('detail'),
+  sheet:()=>{sheet.classList.add('on');dim.classList.add('on');},
+  close:closeSheet,
+  // Last step: the item is in the cart; 3s later the flow starts over from home, whether the demo or a visitor got here.
+  pick:()=>{closeSheet();toast.classList.add('on');setTimeout(()=>toast.classList.remove('on'),1800);restart=setTimeout(()=>{history=[];show('home',true);manual=false;clearTimeout(idle);},3000);}
+ };
+ const run=name=>actions[name]&&actions[name]();
+
+ // Visitor taps take over; after 4s with no taps the demo picks up from the current screen.
+ let manual=false,idle=0;
+ stage.addEventListener('click',e=>{
+  const hot=e.target.closest('[data-go]');
+  manual=true;finger.classList.remove('on');clearTimeout(idle);clearTimeout(restart);idle=setTimeout(()=>{manual=false;},4000);
+  if(hot)run(hot.dataset.go);
+ });
+
+ // Demo: a finger walks the flow, home to cart, and starts over.
+ const target=sel=>{const r=document.querySelector(sel).getBoundingClientRect(),o=stage.getBoundingClientRect();return[(r.left+r.width/2-o.left)/sx,(r.top+r.height/2-o.top)/sy];};
+ const tap=async(sel,name)=>{
+  if(manual)return false;
+  const[x,y]=target(sel);finger.classList.add('on');finger.style.left=x+'px';finger.style.top=y+'px';await wait(800);
+  if(manual)return false;finger.classList.add('tap');await wait(160);finger.classList.remove('tap');run(name);await wait(250);return true;
+ };
+ const step={
+  home:async()=>{await wait(first?400:1400);first=false;return tap('[data-s=home] [data-go=search]','search');},
+  search:async()=>{await wait(500);finger.classList.remove('on');if(manual)return;await actions.type();},
+  result:async()=>{await wait(1100);return tap('[data-s=result] [data-go=detail]','detail');},
+  detail:async()=>{
+   if(sheet.classList.contains('on')){await wait(1300);await tap('#sheet [data-go=pick]','pick');finger.classList.remove('on');await wait(3200);return;}
+   await wait(1800);return tap('[data-s=detail] [data-go=sheet]','sheet');
+  }
+ };
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ (async function loop(){
+  while(!reduce){
+   if(manual||document.hidden){await wait(500);continue;}
+   await step[cur]();
+   await wait(150);
+  }
+ })();
+})();
+</script>
+</body>
+</html>
