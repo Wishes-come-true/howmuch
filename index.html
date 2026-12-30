@@ -457,7 +457,12 @@ h3 { font-size: var(--fs-card); line-height: 1.35; font-weight: 700; letter-spac
 .side-nav i { position: absolute; left: 7px; top: calc(7px + (100% - 24px) * var(--at, 0)); z-index: 1; width: 10px; height: 10px; font-style: normal; pointer-events: none; transition: top 0.5s var(--ease); }
 .side-nav i::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--green); animation: pulse 2.4s ease-in-out infinite; }
 .side-nav i::after { content: attr(data-num); position: absolute; right: 21px; top: 50%; transform: translateY(-50%); font-size: var(--fs-caption); line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
-.side-nav button:is(:hover, :focus-visible)::after { content: attr(data-name); z-index: 2; animation: stFade 0.25s var(--ease); position: absolute; right: 30px; top: 50%; width: auto; padding: 7px 10px; transform: translateY(-50%); font-size: var(--fs-caption); line-height: 1; font-weight: 600; white-space: nowrap; color: var(--on-dark); background: var(--ink); border-radius: var(--radius); }
+/* 섹션 이름: 올리거나, 스크롤로 새 섹션에 들어서면 잠깐(.show) 뜬다. 나타날 때보다 사라질 때가 빠르다 */
+.side-nav button:is(:hover, :focus-visible)::after { content: attr(data-name); z-index: 2; animation: stFade 0.25s var(--ease); right: 27px; }
+.side-nav span { right: 20px; z-index: 1; opacity: 0; translate: 8px; transition: opacity 0.14s linear, translate 0.14s linear; }
+.side-nav .show { opacity: 1; translate: 0; transition: opacity 0.4s var(--ease), translate 0.4s var(--ease); }
+.side-nav:hover span { opacity: 0; transition: none; }
+.side-nav span, .side-nav button::after { position: absolute; top: 50%; padding: 7px 10px; transform: translateY(-50%); font-size: var(--fs-caption); line-height: 1; font-weight: 600; white-space: nowrap; color: var(--on-dark); background: var(--ink); border-radius: var(--radius); }
 
 /* 폭·굵기를 고정해 활성 항목이 바뀌어도 움직이지 않는다 */
 .feature-remote { position: fixed; right: 108px; top: 46%; z-index: 90; width: 132px; padding: 6px 0; transform: translateY(-50%); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); opacity: 0; visibility: hidden; translate: 20px; transition: opacity 0.4s, visibility 0.4s, translate 0.4s var(--ease); }
@@ -905,8 +910,23 @@ sections.forEach((sec, i) => {
     sideNav.append(btn);
 });
 const sideMark = document.createElement('i'); // 현재 위치 표시: 하나가 선을 따라 미끄러진다
+const sideName = document.createElement('span');
+sideMark.append(sideName);
 sideNav.append(sideMark);
 document.body.append(sideNav);
+
+/* 새 섹션에 들어서면 이름을 잠깐 띄운다. 빠르게 지나친 섹션은 건너뛴다 */
+let nameTimer, naming = false;
+function showName(name) {
+    clearTimeout(nameTimer);
+    naming = true;
+    sideName.classList.remove('show');
+    nameTimer = setTimeout(() => {
+        sideName.textContent = name;
+        sideName.classList.add('show');
+        nameTimer = setTimeout(() => { sideName.classList.remove('show'); naming = false; onScroll(); }, 1300);
+    }, 150);
+}
 
 /* 섹션 이동 위치: 한 화면에 들어오는 내용은 가운데, 긴 내용은 섹션 상단. 게이지 바와 체험하기 버튼에 함께 적용된다 */
 function setScrollTargets() {
@@ -939,10 +959,11 @@ function onScroll() {
     topBtn.classList.toggle('visible', scrollY > vh * 0.6); // 첫 화면에서는 숨긴다
     const now = lastAbove(sections, vh * 0.45);
     sideMark.style.setProperty('--at', now / (sections.length - 1));
-    sideMark.dataset.num = String(now + 1).padStart(2, '0');
+    const num = String(now + 1).padStart(2, '0');
+    if (sideMark.dataset.num && sideMark.dataset.num !== num) showName(sections[now].dataset.name);
+    sideMark.dataset.num = num;
 
-    const f = features.getBoundingClientRect();
-    remote.classList.toggle('visible', f.top < vh * 0.5 && f.bottom > vh * 0.5);
+    remote.classList.toggle('visible', sections[now] === features && !naming); // 섹션 이름과 겹치지 않게 이름이 사라진 뒤에
     activate(remoteBtns, lastAbove(rows, vh * 0.5));
 
     /* 로드맵: 화면 60% 지점까지 선을 잇는다 */
