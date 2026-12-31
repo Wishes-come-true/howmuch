@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/docs/summary.pdf", "destination": "https://kihyun-portfolio.ux-planner.workers.dev/assets/project-03-summary.pdf" },
+    { "source": "/docs/full.pdf", "destination": "https://kihyun-portfolio.ux-planner.workers.dev/assets/project-03-full.pdf" }
+  ]
+}
