@@ -422,6 +422,7 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
 .compare-box { position: relative; transform-origin: left top; }
 .compare-box + .compare-box::before { content: ''; position: absolute; left: -56px; top: 0; bottom: 0; width: 1px; background: var(--hair); }
 .compare-box h3 { margin-bottom: 16px; }
+.compare-note { grid-column: 1 / -1; margin-top: 32px; font-size: var(--fs-caption); color: var(--on-dark-muted); }
 .compare-cap { display: flex; justify-content: space-between; align-items: baseline; }
 .legend { display: flex; gap: 12px; font-size: var(--fs-caption); color: var(--on-dark-muted); }
 .legend span { display: flex; align-items: center; gap: 4px; }
@@ -439,7 +440,6 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
 @keyframes markPop { from { opacity: 0; transform: scale(0.3); } }
 .mark-yes { background: var(--mark); }
 .us .mark-yes { background: var(--green-bright); }
-.mark-part { border: 1.5px solid var(--mark); background: linear-gradient(90deg, var(--mark) 50%, transparent 50%); }
 .legend .mark { width: 10px; height: 10px; margin: 0; }
 .mark.mark-no { height: 1.5px; background: rgba(255, 255, 255, 0.32); border-radius: 0; }
 
@@ -458,14 +458,11 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
 
 /* ========== KPI ========== */
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-card); }
-.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 880px; margin: 0 auto; text-align: center; }
-.kpi-grid .panel { --t: calc(var(--k) * 0.2s + 0.15s); --from: translateY(40px); padding: 64px 24px; background: linear-gradient(rgba(252, 252, 251, 0.82), rgba(252, 252, 251, 0.82)), var(--photo) center / cover; } /* 사진 위 흰색 막: 숫자가 클수록 옅어진다 */
-.kpi-grid .num { --t: calc(var(--k) * 0.2s + 0.3s); --from: translateY(12px); }
+.kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1040px; margin: 0 auto; text-align: center; }
+.kpi-grid .panel { --t: calc(var(--k) * 0.2s + 0.15s); --from: translateY(40px); padding: 72px 16px; background: linear-gradient(rgba(252, 252, 251, 0.88), rgba(252, 252, 251, 0.88)), var(--photo) center / cover; } /* 사진 위 흰색 막 */
+.kpi-before { --t: calc(var(--k) * 0.2s + 0.3s); --from: translateY(12px); font-size: var(--fs-small); color: var(--muted); }
 .kpi-change { --t: calc(var(--k) * 0.2s + 0.4s); --from: translateY(16px); }
-.kpi-desc { --t: calc(var(--k) * 0.2s + 0.5s); --from: translateY(16px); }
-.kpi-grid .num { font-size: var(--fs-caption); letter-spacing: var(--ls-label); }
-.kpi-change { margin: 12px 0; font-size: var(--fs-title); line-height: 1.2; font-weight: 700; letter-spacing: var(--ls-title); color: var(--green-text); }
-.kpi-desc { font-size: var(--fs-small); color: var(--ink); }
+.kpi-change { margin-top: 8px; font-size: calc(var(--fs-title) * 0.8); line-height: 1.2; font-weight: 700; letter-spacing: var(--ls-title); color: var(--green-text); }
 
 /* ========== 로드맵 ========== */
 .roadmap { position: relative; max-width: 860px; margin: 0 auto; }
@@ -494,11 +491,10 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
 .footer a { padding: 14px 0; font-weight: 600; color: var(--on-dark); text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 4px; transition: color 0.2s, text-decoration-color 0.2s; }
 .footer a:hover { color: var(--green-bright); text-decoration-color: currentColor; }
 
-.top-button { position: fixed; right: 40px; bottom: 40px; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60px; height: 60px; font-size: var(--fs-caption); line-height: 1.3; font-weight: 700; letter-spacing: 0; color: var(--on-dark); background: var(--green-text); border-radius: var(--radius); opacity: 0; visibility: hidden; transition: background-color 0.2s, scale 0.45s var(--ease), opacity 0.3s, visibility 0.3s; animation: float 2.4s ease-in-out infinite alternate; }
+.top-button { position: fixed; right: 40px; bottom: 40px; z-index: 90; display: grid; place-items: center; width: 44px; height: 44px; font-size: 18px; line-height: 1; color: var(--on-dark); background: rgb(92 95 92 / 0.7); border-radius: var(--radius); opacity: 0; visibility: hidden; transition: background-color 0.2s, scale 0.45s var(--ease), opacity 0.3s, visibility 0.3s; }
 .top-button.visible { opacity: 1; visibility: visible; }
-.top-button span { font-size: 18px; }
 @media (hover: hover) {
-    .top-button:hover { background: var(--green-deep); scale: 1.1; animation-play-state: paused; }
+    .top-button:hover { background: var(--muted); scale: 1.1; }
     .top-button:hover.press { scale: 1.03; }
 }
 
@@ -558,8 +554,8 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
     .arch-list li:last-child { grid-column: 1 / -1; } /* 다섯 번째 카드 옆이 비지 않게 */
     .steps li { grid-template-columns: 56px 1fr 220px; gap: 20px; }
     .steps .emoji { width: 220px; height: 170px; }
-    .top-button { right: 16px; bottom: 16px; width: 48px; height: 48px; line-height: 1.2; }
-    .top-button span { font-size: 14px; }
+    .top-button { right: 12px; bottom: 16px; width: 40px; height: 40px; font-size: 16px; }
+    .top-button::before { content: ''; position: absolute; inset: -4px; } /* 누르는 영역은 48px 유지 */
 }
 @media (max-width: 720px) {
     :root { --fs-title: clamp(23px, 7.2vw, 28px); --fs-lead: 17px; --fs-small: 14px; } /* 제목은 좁은 휴대폰에서도 정해 둔 줄로 떨어지게 */
@@ -594,6 +590,7 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
     .range > div { --name: 96px; font-size: var(--fs-small); }
     .range > .range-head { font-size: var(--fs-caption); }
     .kpi-grid { grid-template-columns: 1fr; gap: 16px; }
+    .kpi-grid .panel { padding: 56px 16px; }
     .roadmap::before, .roadmap::after { left: 9px; }
     .roadmap li:nth-child(n) { width: auto; margin-left: 0; padding: 20px 0 20px 36px; text-align: left; }
     .roadmap li:nth-child(n)::before { left: 9px; top: 34px; margin-top: -9px; }
@@ -609,7 +606,7 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
 </head>
 <body>
 
-<button class="top-button" id="topBtn" aria-label="맨 위로"><span aria-hidden="true">↑</span>TOP</button>
+<button class="top-button" id="topBtn" aria-label="맨 위로"><span aria-hidden="true">↑</span></button>
 
 <!-- 시작: 이미지 장면. 같은 파일명으로 덮어쓰면 교체됩니다. img 줄을 빼거나 더해도 됩니다. -->
 <header data-name="INTRO" class="scene-section hero" id="intro">
@@ -728,17 +725,16 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
         <div class="compare-box seq a" style="--t:0.2s;--from:scale(0.97)">
             <div class="compare-cap"><h3>지원하는 기능</h3><div class="legend" aria-hidden="true">
                 <span><i class="mark mark-yes"></i>지원</span>
-                <span><i class="mark mark-part"></i>일부 지원</span>
                 <span><i class="mark mark-no"></i>미지원</span>
             </div></div><table class="compare-table">
                 <thead>
-                    <tr><td></td><th scope="col" class="us a" style="--t:0.4s">그래서 얼마야</th><th scope="col" class="a" style="--t:0.5s">농넷</th><th scope="col" class="a" style="--t:0.6s">마켓컬리</th><th scope="col" class="a" style="--t:0.7s">KAMIS</th></tr>
+                    <tr><td></td><th scope="col" class="us a" style="--t:0.4s">그래서 얼마야</th><th scope="col" class="a" style="--t:0.5s">쿠팡</th><th scope="col" class="a" style="--t:0.6s">마켓컬리</th><th scope="col" class="a" style="--t:0.7s">KAMIS</th></tr>
                 </thead>
                 <tbody>
-                    <tr class="a" style="--t:0.60s"><th scope="row">실제 결제 비용 계산</th><td class="us"><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td></tr>
-                    <tr class="a" style="--t:0.70s"><th scope="row">플랫폼 비교</th><td class="us"><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td></tr>
-                    <tr class="a" style="--t:0.84s"><th scope="row">오프라인 가격 반영</th><td class="us"><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-yes"></span><span class="sr-only">지원</span></td></tr>
-                    <tr class="a" style="--t:1.02s"><th scope="row">장보기 UX 최적화</th><td class="us"><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-part"></span><span class="sr-only">일부 지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td></tr>
+                    <tr class="a" style="--t:0.60s"><th scope="row">플랫폼 비교</th><td class="us"><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td></tr>
+                    <tr class="a" style="--t:0.70s"><th scope="row">절약 금액 확인</th><td class="us"><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td></tr>
+                    <tr class="a" style="--t:0.84s"><th scope="row">오프라인 가격</th><td class="us"><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td><td><span class="mark mark-yes"></span><span class="sr-only">지원</span></td></tr>
+                    <tr class="a" style="--t:1.02s"><th scope="row">구매 연결</th><td class="us"><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-yes"></span><span class="sr-only">지원</span></td><td><span class="mark mark-no"></span><span class="sr-only">미지원</span></td></tr>
                 </tbody>
             </table>
         </div>
@@ -747,12 +743,13 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
         <div class="compare-box seq a" style="--t:0.35s;--from:scale(0.97)">
             <div class="range"><h3>장보기에서 맡는 구간</h3>
             <div class="range-head"><span></span><span class="a" style="--t:0.55s">가격 비교</span><span class="a" style="--t:0.65s">구매 판단</span><span class="a" style="--t:0.75s">실제 구매</span></div>
-            <div class="a" style="--t:0.75s"><b>농넷</b><i style="--from:2;--to:3"></i><span class="sr-only">가격 비교</span></div>
-            <div class="a" style="--t:0.85s"><b>KAMIS</b><i style="--from:2;--to:3"></i><span class="sr-only">가격 비교</span></div>
-            <div class="a" style="--t:0.98s"><b>마켓컬리</b><i style="--from:4;--to:5"></i><span class="sr-only">실제 구매</span></div>
+            <div class="a" style="--t:0.75s"><b>쿠팡</b><i style="--from:4;--to:5"></i><span class="sr-only">실제 구매</span></div>
+            <div class="a" style="--t:0.85s"><b>마켓컬리</b><i style="--from:4;--to:5"></i><span class="sr-only">실제 구매</span></div>
+            <div class="a" style="--t:0.98s"><b>KAMIS</b><i style="--from:2;--to:3"></i><span class="sr-only">가격 비교</span></div>
             <div class="us a" style="--t:1.25s"><b>그래서 얼마야</b><i style="--from:2;--to:5"><s></s></i><span class="sr-only">가격 비교부터 실제 구매까지</span></div>
             </div>
         </div>
+        <p class="compare-note">기획서 경쟁사 분석 기준</p>
     </div>
 </section>
 
@@ -778,7 +775,7 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
     <div class="container">
         <div class="head seq">
             <p class="label a">KEY FEATURES</p>
-            <h2 class="a" style="--t:0.12s">복잡했던 장보기를<br>가장 빠른 결정으로</h2>
+            <h2 class="a" style="--t:0.12s">검색부터 구매까지,<br>앱 하나로 충분하게</h2>
             <p class="lead a" style="--t:0.24s">그래서 얼마야의 핵심 기능 인터페이스</p>
         </div>
         <div>
@@ -837,19 +834,21 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
     <div class="container">
         <div class="head seq">
             <p class="label a">SERVICE EFFECT</p>
-            <h2 class="a" style="--t:0.12s">단순 가격 비교를 넘어,<br>탐색 과정을 줄입니다</h2>
-            <p class="lead a" style="--t:0.24s">장보기에서 달라지는 두 가지</p>
+            <h2 class="a" style="--t:0.12s">가장 적은 시간으로,<br>가장 똑똑한 소비</h2>
+            <p class="lead a" style="--t:0.24s">장보기에서 달라지는 세 가지</p>
         </div>
         <div class="kpi-grid seq">
             <div class="panel a" style="--k:0; --photo:url('files/scene/shopping-02.webp')">
-                <p class="num a">EXPLORATION FLOW</p>
-                <p class="kpi-change a">하나의 앱</p>
-                <p class="kpi-desc a">플랫폼을 오가던 비교 과정을<br>하나의 흐름으로 줄였습니다</p>
+                <p class="kpi-before a">앱마다 열어 보던 가격</p>
+                <p class="kpi-change a">한 번의 검색</p>
             </div>
             <div class="panel a" style="--k:1; --photo:url('files/scene/shopping-04.webp')">
-                <p class="num a">FINAL PRICE</p>
-                <p class="kpi-change a">최종 가격</p>
-                <p class="kpi-desc a">쿠폰과 배송비까지 반영해<br>실제로 낼 금액을 먼저 보여줍니다</p>
+                <p class="kpi-before a">다시 찾아가던 구매</p>
+                <p class="kpi-change a">바로 이어지는 구매</p>
+            </div>
+            <div class="panel a" style="--k:2; --photo:url('files/scene/shopping-03.webp')">
+                <p class="kpi-before a">알기 어렵던 절약 금액</p>
+                <p class="kpi-change a">눈에 보이는 절약</p>
             </div>
         </div>
     </div>
@@ -867,7 +866,7 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
             <li class="seq"><span class="when a">NOW</span><h3 class="a" style="--t:0.15s">플랫폼 가격 비교 및 이동</h3><p class="a" style="--t:0.3s">마트와 온라인 플랫폼의 가격을<br>하나의 흐름 안에서 비교합니다</p></li>
             <li class="seq"><span class="when a">NEXT</span><h3 class="a" style="--t:0.15s">나에게 맞는 구매 조건</h3><p class="a" style="--t:0.3s">쿠폰과 배송비를 넘어, 개인별 구매 조건까지<br>고려한 구매 비용 계산으로 넓혀갑니다</p></li>
             <li class="seq"><span class="when a">FUTURE</span><h3 class="a" style="--t:0.15s">지역으로의 확장</h3><p class="a" style="--t:0.3s">지역 전통시장이나 소규모 마트까지,<br>세밀한 가격 정보를 연결합니다</p></li>
-            <li class="seq"><span class="when a">VISION</span><h3 class="a" style="--t:0.15s">가장 빠른 구매 결정 시스템</h3><p class="a" style="--t:0.3s">사용자의 장보기 고민을 줄이고,<br>가장 빠르게 합리적 소비에 도달할 수 있도록</p></li>
+            <li class="seq"><span class="when a">VISION</span><h3 class="a" style="--t:0.15s">장보기 전에 먼저 찾는 서비스</h3><p class="a" style="--t:0.3s">무엇을 살지 떠올리는 순간,<br>가장 먼저 열어보는 앱이 되고자 합니다</p></li>
         </ol>
     </div>
 </section>
@@ -886,7 +885,7 @@ html:has(.try[open]) :is(.top-button, .side-nav, .feature-remote) { margin-right
     <div class="container seq">
         <h2 class="a" style="--t:0.2s">우리는 가격만 비교하지 않습니다</h2>
         <h3 class="a" style="--t:0.5s">복잡한 장보기를<br>가장 빠른 결정으로 바꿉니다</h3>
-        <p class="a" style="--t:0.8s">‘그래서 얼마야’는 단순 가격 비교 서비스가 아닙니다<br>사용자가 가장 빠르게 합리적 소비에 도달할 수 있도록<br>구매 결정의 흐름 자체를 설계합니다</p>
+        <p class="a" style="--t:0.8s">오늘 저녁 장보기부터 가볍게 시작해 보세요</p>
         <a class="cta a" style="--t:1.0s" href="#brief" data-try>직접 체험하기</a>
         <!-- 파일은 포트폴리오 사이트의 것을 그대로 받아 온다(vercel.json). 그쪽 파일이 바뀌면 여기도 바뀐다 -->
         <div class="docs a" style="--t:1.2s">
