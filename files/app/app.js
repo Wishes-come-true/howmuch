@@ -25,7 +25,7 @@ function saved(it, store) {
     return rest.length ? Math.round((rest.reduce((n, s) => n + priceOf(it, s), 0) / rest.length - priceOf(it, store)) / 10) * 10 : 0;
 }
 const total = rows => rows.reduce((t, c) => ({ pay: t.pay + priceOf(item(c.item), c.store), save: t.save + saved(item(c.item), c.store) }), { pay: 0, save: 0 });
-const saveText = n => n >= 0 ? `${won(n)}원 절약 중!` : `평균보다 ${won(n)}원 비싸요`;
+const saveText = n => !n ? '평균 가격이에요' : n > 0 ? `${won(n)}원 절약 중!` : `평균보다 ${won(n)}원 비싸요`;
 function match(q) {
     const words = q.trim().split(/\s+/).filter(Boolean);
     return ITEMS.filter(i => { const hay = [i.from, i.name, i.unit, i.cat, i.words].join(' '), flat = hay.replace(/\s/g, ''); return words.every(w => flat.includes(w)); });
@@ -90,7 +90,7 @@ const V = {
     detail(p) {
         const it = item(p.id), list = ranked(it);
         return `${head('최저가 비교', btn('sheet', 'share', img('share.svg', 40), 'icon', 'aria-label="공유"'))}<div class="scroll"><div class="lead">${pic(it)}<div><p class="faint">${it.from}</p><h2>${josa(full(it), '은', '는')}</h2><p>${josa(STORES[list[0].store].name, '이', '가')} 저렴해요</p></div></div>
-            <div class="offers drag" data-carousel>${list.map((o, i) => { const s = saved(it, o.store); return `<div class="offer${i > 2 ? ' bad' : ''}">${legend(i)}<div>${logo(o.store)}<div><small class="${i ? 'faint' : 'green'}">${i ? (i < 3 ? '구매하기 무난해요' : '조금 아쉬워요') : '가장 추천해요!'}</small><b>${STORES[o.store].label}</b></div><div class="r">${list.length > 1 ? `<small class="${s < 0 ? 'red' : 'green'}">${s < 0 ? `+${won(s)}원 손해` : `-${won(s)}원 절약`}</small>` : ''}<span class="price">${won(o.price)}<i>원</i></span></div></div><div class="perks">${perks(it, o.store, i)}</div></div>`; }).join('')}
+            <div class="offers drag" data-carousel>${list.map((o, i) => { const s = saved(it, o.store); return `<div class="offer${i > 2 ? ' bad' : ''}">${legend(i)}<div>${logo(o.store)}<div><small class="${i ? 'faint' : 'green'}">${i ? (i < 3 ? '구매하기 무난해요' : '조금 아쉬워요') : '가장 추천해요!'}</small><b>${STORES[o.store].label}</b></div><div class="r">${list.length > 1 ? `<small class="${s < 0 ? 'red' : 'green'}">${s ? (s < 0 ? `+${won(s)}원 손해` : `-${won(s)}원 절약`) : '평균 가격'}</small>` : ''}<span class="price">${won(o.price)}<i>원</i></span></div></div><div class="perks">${perks(it, o.store, i)}</div></div>`; }).join('')}
             ${btn('go', 'stores', '<i>+</i>비교할 판매처 추가하기', 'offer add')}</div>${dots(list.length + 1, p.at || 0)}
             <div class="compare" id="compare">${compare(it, list, p.at || 0)}</div></div><div class="foot">${btn('sheet', 'seller', '장바구니 담아보기', 'main')}</div>`;
     },
@@ -172,7 +172,7 @@ function storeHints(q, off) {
 function compare(it, list, at) {
     const o = list[Math.min(at, list.length - 1)], s = STORES[o.store], v = saved(it, o.store), first = STORES[list[0].store], perk = list.find(x => STORES[x.store].benefit);
     const sum = list.length < 2 ? '판매처를 더 추가하면 비교해드릴게요' : first.benefit || !perk ? `가격과 조건 모두 ${josa(first.name, '이', '가')} 가장 좋아요` : `${josa(first.name, '이', '가')} 가장 저렴하되, 적립을 원한다면 ${STORES[perk.store].name}에서!`;
-    return `<div>${btn('radar', o.store, `<h3>오늘의 최저가 비교</h3><span class="faint">자세히보기 ${ic('chev', 11, 180)}</span>`, 'more')}<dl><dt>가격</dt><dd data-f>${list.length < 2 ? '비교할 다른 판매처가 없어요' : `다른 판매처에 비해 <b>평균 ${won(v)}원 ${v < 0 ? '비싸' : '저렴해'}</b>요`}</dd></dl><dl><dt>배송비</dt><dd data-f>${s.shipText}</dd></dl><dl><dt>쿠폰/혜택</dt><dd data-f>${s.benefit || '쿠폰이나 다른 혜택은 없어요'}</dd></dl></div><div class="robot">${img('robot.svg', 44)}<span class="sub"><b>AI 한줄 요약</b>${sum}</span></div>`;
+    return `<div>${btn('radar', o.store, `<h3>오늘의 최저가 비교</h3><span class="faint">자세히보기 ${ic('chev', 11, 180)}</span>`, 'more')}<dl><dt>가격</dt><dd data-f>${list.length < 2 ? '비교할 다른 판매처가 없어요' : v ? `다른 판매처에 비해 <b>평균 ${won(v)}원 ${v < 0 ? '비싸' : '저렴해'}</b>요` : '다른 판매처 <b>평균 가격</b>과 같아요'}</dd></dl><dl><dt>배송비</dt><dd data-f>${s.shipText}</dd></dl><dl><dt>쿠폰/혜택</dt><dd data-f>${s.benefit || '쿠폰이나 다른 혜택은 없어요'}</dd></dl></div><div class="robot">${img('robot.svg', 44)}<span class="sub"><b>AI 한줄 요약</b>${sum}</span></div>`;
 }
 const pt = (i, r) => { const a = (i * 72 - 90) * Math.PI / 180; return [181 + Math.cos(a) * 112 * r, 172 + Math.sin(a) * 112 * r].map(n => +n.toFixed(1)); };
 const points = v => v.map((r, i) => pt(i, r)).join(' ');
@@ -448,10 +448,10 @@ addEventListener('message', e => {
     go(v, {}, 'fade');
 });
 
-/* 휴대폰 틀 안에서는 상태 표시줄을 그리고, 실제 휴대폰에서 가득 채울 때는(?bare) 뺀다 */
-document.documentElement.classList.toggle('bare', location.search === '?bare');
 function fit() { // 가로로 눕힌 휴대폰에서는 높이에 맞춰 줄이고 가운데에 둔다
-    const k = Math.min(innerWidth / 402, innerHeight / 600);
+    // 휴대폰 틀 안에서는 상태 표시줄을 그리고, 실제 휴대폰에서 가득 채울 때는 뺀다
+    document.documentElement.classList.toggle('bare', parent.matchMedia('(max-width: 720px), (max-height: 500px)').matches);
+    const k = Math.min(innerWidth / 402, innerHeight / 530);
     stage.style.cssText = `left:${(innerWidth - 402 * k) / 2}px;height:${innerHeight / k}px;transform:scale(${k})`;
 }
 addEventListener('resize', fit); fit();
