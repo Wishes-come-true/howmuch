@@ -165,6 +165,7 @@ button:active:not(:disabled) { opacity: 0.55; transition-duration: 0.08s; }
 .spin, .bang { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: 5px; border-radius: 50%; vertical-align: middle; translate: 0 -1px; } .spin { border: 1.6px solid #bdbdbd; border-right-color: transparent; animation: spin 0.8s linear infinite; } @keyframes spin { to { rotate: 1turn; } } .bang { background: var(--red); color: #fff; font-size: 11px; font-style: normal; font-weight: 700; line-height: 1; }
 .mini { display: flex; gap: 6px; margin: 10px -44px 0 0; } .mini button { height: 34px; padding: 0 11px; border-radius: 9px; background: #f0f2f0; font-size: 13px; font-weight: 500; white-space: nowrap; } .mini button + button { background: var(--green); color: #fff; }
 .soldnote { padding-top: 12px; color: var(--faint); font-size: 13px; text-align: center; }
+.ship { display: flex; justify-content: space-between; margin: 0 20px 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 15px; } .ship > span:first-child { color: var(--sub); } .ship > span + span { text-align: right; } .ship b { font-weight: 600; } .group .ship .red { color: var(--red); }
 .group .main { width: calc(100% - 32px); height: 54px; margin: 0 16px; font-size: 16px; }
 .group .fold { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; padding: 18px; color: var(--faint); }
 
