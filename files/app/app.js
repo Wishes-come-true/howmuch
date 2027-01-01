@@ -24,17 +24,18 @@ const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c 
 const gone = (id, store) => S.out.includes(`${id}:${store}`);
 /* 싼 곳부터. 품절인 곳은 맨 뒤로 보내 어디에서도 추천되지 않게 한다 */
 const ranked = (it, only = S.reg) => only.map(store => ({ store, price: priceOf(it, store) })).sort((a, b) => gone(it.id, a.store) - gone(it.id, b.store) || a.price - b.price);
-/* 다른 등록 판매처 평균보다 얼마나 싼지(10원 단위). 비교할 곳이 없으면 0, 비싸면 음수 */
-function less(store, cost) {
-    const rest = S.reg.filter(s => s !== store);
+/* 다른 등록 판매처 평균보다 얼마나 싼지(10원 단위). 비교할 곳이 없으면 0, 비싸면 음수. id를 주면 그 상품이 품절인 곳은 평균에서 뺀다 */
+function less(store, cost, id) {
+    const rest = S.reg.filter(s => s !== store && !gone(id, s));
     return rest.length ? Math.round((rest.reduce((n, s) => n + cost(s), 0) / rest.length - cost(store)) / 10) * 10 : 0;
 }
-const saved = (it, store) => less(store, s => priceOf(it, s));
+const rivals = (it, list, o) => list.filter(x => x !== o && !gone(it.id, x.store)); // 견줄 수 있는 다른 판매처
+const saved = (it, store) => less(store, s => priceOf(it, s), it.id);
 const sold = rows => rows.length > 0 && rows.every(c => gone(c.item, c.store)); // 담은 상품이 모두 품절
 /* 장바구니에서는 상품 값에 판매처마다 배송비를 한 번만 더한다 */
 function total(rows) {
     const live = rows.filter(c => !gone(c.item, c.store)), t = { pay: 0, save: 0 };
-    for (const c of live) { t.pay += goods(item(c.item), c.store); t.save += less(c.store, s => goods(item(c.item), s)); }
+    for (const c of live) { t.pay += goods(item(c.item), c.store); t.save += less(c.store, s => goods(item(c.item), s), c.item); }
     for (const s of new Set(live.map(c => c.store))) { t.pay += fee(s); t.save += less(s, fee); }
     return t;
 }
@@ -82,7 +83,7 @@ const card = r => { const out = gone(r.it.id, r.store); return btn('item', `${r.
 const recommend = `<p class="label">이런 상품은 어떠세요?</p><div class="grid">`;
 
 function line(c) { // 장바구니 상품 한 줄
-    const it = item(c.item), v = less(c.store, s => goods(it, s)), out = gone(it.id, c.store), busy = !out && S.check?.store === c.store && (!S.check.item || S.check.item === it.id);
+    const it = item(c.item), v = less(c.store, s => goods(it, s), it.id), out = gone(it.id, c.store), busy = !out && S.check?.store === c.store && (!S.check.item || S.check.item === it.id);
     const [cls, note] = out ? ['faint', '다른 판매처를 확인해주세요'] : busy ? ['faint', '<i class="spin"></i>재고 확인 중이에요'] : c.ask ? ['red', '<i class="bang">!</i>재고를 다시 확인해주세요'] : [v < 0 ? 'red' : '', v ? `다른 곳보다 ${won(v)}원 ${v < 0 ? '비싸요' : '절약 중!'}` : saveText(0)];
     return `<div class="line${out ? ' gone' : ''}" data-k="l-${it.id}" data-fold>${btn('item', it.id, pic(it), 'photo thumb', `aria-label="${full(it)} 보기"`)}<div class="grow"><span>${it.from} ${full(it)}</span><span class="price">${out ? '품절' : `${won(goods(it, c.store))}<i>원</i>`}</span><small data-f class="${cls}">${note}</small>${c.ask && !busy ? `<div class="mini">${btn('remove', it.id, '장바구니에서 빼기')}${btn('recheck', it.id, '다시 확인하기')}</div>` : ''}</div>${btn('remove', it.id, ic('close', 30), 'icon', `aria-label="${full(it)} 삭제"`)}</div>`;
 }
@@ -90,11 +91,11 @@ function line(c) { // 장바구니 상품 한 줄
 /* ---------- 화면 ---------- */
 const V = {
     home() {
-        const t = total(S.cart), say = !S.cart.length ? ['장바구니가', '비어 있어요', '담으러 가기'] : sold(S.cart) ? ['담은 상품이', '모두 품절이에요', '장바구니 보기'] : ['지금 장바구니에서', saveText(t.save), '바로 구매하기'];
+        const t = total(S.cart), say = !S.cart.length ? ['장바구니가', '비어 있어요', '담으러 가기', 'green'] : sold(S.cart) ? ['담은 상품이', '모두 품절이에요', '장바구니 보기', 'faint'] : ['지금 장바구니에서', saveText(t.save), '바로 구매하기', t.save < 0 ? 'red' : 'green'];
         return `<div class="scroll home">${brand}<div class="pad"><div class="hero"><h1>식재료 최저가를<br><em>한 번에 비교해요</em></h1><p>쿠팡, 이마트 등의 가격을 한 번에!</p></div>
             ${btn('go', 'search', `${ic('search', 26)}구매하실 식재료를 검색해보세요`, 'search line')}
             <div class="chips" style="margin-top:24px">${btn('list', '인기상품', `${img('star.svg', 20)}인기상품`, 'chip')}${btn('list', '오늘 최저가', `${img('fire.svg', 20)}오늘 최저가`, 'chip')}${btn('list', '제철 식재료', `${img('leaf.svg', 20)}제철 식재료`, 'chip')}</div>
-            ${btn('tab', 'cart', `${img('basket.webp', 163)}<b>${say[0]}</b><b class="green">${say[1]}</b><span class="faint">${say[2]} ${next}</span>`, 'banner')}</div></div>
+            ${btn('tab', 'cart', `${img('basket.webp', 163)}<b>${say[0]}</b><b class="${say[3]}">${say[1]}</b><span class="faint">${say[2]} ${next}</span>`, 'banner')}</div></div>
             ${nav('home', btn('tab', 'scan', `${img('won.svg', 20)}식재료를 찍어 한눈에 가격을 비교해보세요`, 'bubble'))}`;
     },
     search: p => `<div class="searchbar">${back}${input(p.q || '', '구매하실 식재료를 검색해보세요')}</div><div class="scroll pad" id="hints">${hints(p.q || '')}</div>`,
@@ -109,7 +110,7 @@ const V = {
     detail(p) {
         const it = item(p.id), list = ranked(it);
         return `${head('최저가 비교', btn('sheet', 'share', img('share.svg', 40), 'icon', 'aria-label="공유"'))}<div class="scroll"><div class="lead">${pic(it)}<div><p class="faint">${it.from}</p><h2>${josa(full(it), '은', '는')}</h2><p>${gone(it.id, list[0].store) ? '지금은 품절이에요' : `${josa(STORES[list[0].store].name, '이', '가')} ${p.from && p.from !== list[0].store ? '더 ' : ''}저렴해요`}</p></div></div>
-            <div class="offers drag" data-carousel>${list.map((o, i) => { const s = saved(it, o.store); const out = gone(it.id, o.store); return `<div class="offer${i > 2 || out ? ' bad' : ''}">${legend(i, out)}<div>${logo(o.store)}<div><small class="${i || out ? 'faint' : 'green'}">${out ? '지금은 품절이에요' : i ? (i < 3 ? '구매하기 무난해요' : '조금 아쉬워요') : '가장 추천해요!'}</small><b>${STORES[o.store].label}</b></div><div class="r">${list.length > 1 ? `<small class="${s < 0 ? 'red' : 'green'}">${s ? (s < 0 ? `+${won(s)}원 손해` : `-${won(s)}원 절약`) : '평균 가격'}</small>` : ''}<span class="price">${won(o.price)}<i>원</i></span></div></div><div class="perks">${perks(it, o.store, out ? 9 : i)}</div></div>`; }).join('')}
+            <div class="offers drag" data-carousel>${list.map((o, i) => { const s = saved(it, o.store); const out = gone(it.id, o.store); return `<div class="offer${i > 2 || out ? ' bad' : ''}">${legend(i, out)}<div>${logo(o.store)}<div><small class="${i || out ? 'faint' : 'green'}">${out ? '지금은 품절이에요' : i ? (i < 3 ? '구매하기 무난해요' : '조금 아쉬워요') : '가장 추천해요!'}</small><b>${STORES[o.store].label}</b></div><div class="r">${!out && rivals(it, list, o).length ? `<small class="${s < 0 ? 'red' : 'green'}">${s ? (s < 0 ? `+${won(s)}원 손해` : `-${won(s)}원 절약`) : '평균 가격'}</small>` : ''}<span class="price">${won(o.price)}<i>원</i></span></div></div><div class="perks">${perks(it, o.store, out ? 9 : i)}</div></div>`; }).join('')}
             ${btn('go', 'stores', '<i>+</i>비교할 판매처 추가하기', 'offer add')}</div>${dots(list.length + 1, p.at || 0)}
             <div class="compare" id="compare">${compare(it, list, p.at || 0)}</div></div><div class="foot">${btn('sheet', 'seller', '장바구니 담아보기', 'main')}</div>`;
     },
@@ -118,12 +119,12 @@ const V = {
         const say = gone(it.id, o.store) ? '지금은 품절이에요' : rank ? (rank < 3 ? `${josa(s.name, '은', '는')} 무난한 선택이에요` : `최저가보다 ${won(o.price - list[0].price)}원 비싸요`) : `지금 ${josa(s.name, '은', '는')} 가장 합리적인 선택!`;
         return `${head('오늘의 최저가 비교', btn('sheet', 'share', img('share.svg', 40), 'icon', 'aria-label="공유"'))}<div class="scroll" style="padding-bottom:44px"><div class="sorts drag" style="margin:0;padding-block:16px 0">${list.map(x => btn('radar', x.store, STORES[x.store].name, 'pill', pressed(x === o))).join('')}</div>
             <div class="legend2"><span><svg width="24" height="24"><polygon points="12,2 22.5,9.6 18.5,22 5.5,22 1.5,9.6" fill="#15a14222" stroke="#15a142"/></svg>현재 판매처</span><span><svg width="24" height="24"><polygon points="12,2 22.5,9.6 18.5,22 5.5,22 1.5,9.6" fill="none" stroke="#555" stroke-dasharray="2 2"/></svg>다른 판매처 평균</span></div>
-            ${radar(list, o)}<div class="say"><div><p class="sub" data-f>${s.label}${fee(o.store) ? ', 배송비 포함' : ''}</p><p><b style="font-size:18px">${num(o.price)}원</b></p><span data-f class="${rank > 2 ? 'red' : 'green'}">${say}</span></div>${img('robot.svg', 60)}</div></div>
+            ${radar(it, list, o)}<div class="say"><div><p class="sub" data-f>${s.label}${fee(o.store) ? ', 배송비 포함' : ''}</p><p><b style="font-size:18px">${num(o.price)}원</b></p><span data-f class="${rank > 2 ? 'red' : 'green'}">${say}</span></div>${img('robot.svg', 60)}</div></div>
             <div class="foot"><p class="bubble">지금 마음에 드는 식재료를 바로 담아보세요!</p>${btn('sheet', 'seller', '장바구니 담아보기', 'main')}</div>`;
     },
     cart() {
         const t = total(S.cart), stores = ORDER.filter(s => S.cart.some(c => c.store === s));
-        return `<div class="carthead"><h1>장바구니</h1>${btn('go', 'recent', `최근 본 상품 ${ic('undo', 20)}`)}</div><div class="scroll cart pad">${stores.length ? `<div class="sum" data-k="sum" data-fold><div>${img('coin.webp', 48)}${img('coin.webp', 72)}<b style="font-size:18px">지금 장바구니에서</b><br>${t.save > 0 ? `<strong class="green">${num(t.save)}</strong> <b class="green">원 절약 중!</b>` : `<b class="${t.save < 0 ? 'red' : 'green'}" style="font-size:20px">${sold(S.cart) ? '모두 품절이에요' : saveText(t.save)}</b>`}</div>
+        return `<div class="carthead"><h1>장바구니</h1>${btn('go', 'recent', `최근 본 상품 ${ic('undo', 20)}`)}</div><div class="scroll cart pad">${stores.length ? `<div class="sum" data-k="sum" data-fold><div>${img('coin.webp', 48)}${img('coin.webp', 72)}<b style="font-size:18px">지금 장바구니에서</b><br>${t.save > 0 ? `<strong class="green">${num(t.save)}</strong> <b class="green">원 절약 중!</b>` : `<b class="${sold(S.cart) ? 'faint' : t.save < 0 ? 'red' : 'green'}" style="font-size:20px">${sold(S.cart) ? '모두 품절이에요' : saveText(t.save)}</b>`}</div>
             <ul><li><small>총 절약 금액</small>${t.save < 0 ? '-' : ''}${num(t.save)}원</li><li><small>나의 총 금액</small>${num(t.pay)}원</li><li><small>평균 결제 금액</small>${num(t.pay + t.save)}원</li></ul></div>
             ${stores.map(s => { const rows = S.cart.filter(c => c.store === s), g = total(rows), open = S.open.includes(s), none = sold(rows), busy = S.check?.store === s, ship = less(s, fee); return `<section class="group" data-k="g-${s}" data-fold>${btn('open', s, `${logo(s, 34)}<span class="grow"><b>${STORES[s].name}</b><small data-f${g.save < 0 ? ' class="red"' : ''}>${none ? '다른 판매처를 확인해주세요' : saveText(g.save)}</small></span><b>${num(g.pay)}원</b>${ic('chev', 16, open ? 90 : -90)}`, '', `aria-expanded="${open}"`)}${open ? `<div data-k="in" data-fold><div class="bar"><b>${rows.length}개의 상품 등록 중</b>${btn('drop', s, `전체 삭제${ic('close', 28)}`)}</div>${rows.map(line).join('')}${none ? '' : `<div class="ship" data-k="ship" data-fold><span>배송비</span><span><b>${fee(s) ? `${won(fee(s))}원` : '무료'}</b>${ship ? `<small data-f${ship < 0 ? ' class="red"' : ''}>다른 곳보다 ${won(ship)}원 ${ship < 0 ? '비싸요' : '절약 중!'}</small>` : ''}</span></div>`}${btn('check', s, busy ? '재고를 확인하고 있어요' : '이대로 장보러 갈게요', 'main', busy || none || rows.some(c => c.ask) ? 'disabled' : '')}<p class="soldnote">판매처로 이동하는 사이<br>상품이 품절될 수 있어요</p>${btn('open', s, `접기 ${ic('chev', 14, 90)}`, 'fold')}</div>` : ''}</section>`; }).join('')}`
             : `<div class="empty" data-k="none"><b>장바구니가 비어 있어요</b>비교하고 마음에 드는 상품을 담아보세요${btn('list', '인기상품', '인기상품 보기', 'main')}</div>`}</div>${nav('cart')}`;
@@ -142,7 +143,7 @@ const V = {
         return `${head('마이페이지')}<div class="scroll"><div class="me">${img('robot.svg', 60)}<div class="grow"><h2>김지현님</h2><span class="sub" style="font-size:18px">오늘도 쉬운 장보기 되세요!</span></div>${btn('logout', '', `로그아웃 ${next}`)}</div>
             <div class="quick">${btn('go', 'stores', `<span class="green">${ic('bag', 27)}</span>판매처 설정`)}${btn('go', 'recent', `<span class="green">${ic('undo', 27)}</span>최근 본 상품`)}${btn('go', 'saved', `<span class="green">${ic('search', 27)}</span>절약내역`)}</div>
             <div class="rows">${['알림설정', '계정관리', '연결된 판매처 계정', '앱설정', '앱정보', '고객센터'].map(t => btn(t === '연결된 판매처 계정' ? 'go' : 'soon', t === '연결된 판매처 계정' ? 'stores' : t, `${t}${next}`)).join('')}</div>
-            ${btn('go', 'saved', `<span class="grow"><b>이번 달 총 절약 현황</b><p><span class="green" style="font-size:20px">${won(sum.save)}원</span> <span>절약했어요!</span></p><span class="faint">${S.done.length ? `총 ${won(sum.pay)}원어치 장을 봤어요` : '장을 보면 여기에 쌓여요'}</span></span>${img('coin.webp', 76)}`, 'month', 'style="width:362px"')}</div>`;
+            ${btn('go', 'saved', `<span class="grow"><b>이번 달 총 절약 현황</b><p>${!S.done.length ? '<span>아직 절약내역이 없어요</span>' : !sum.save ? `<span>${saveText(0)}</span>` : sum.save < 0 ? `<span class="red">평균보다 <span style="font-size:20px">${won(sum.save)}원</span> 더 썼어요</span>` : `<span class="green" style="font-size:20px">${won(sum.save)}원</span> <span>절약했어요!</span>`}</p><span class="faint">${S.done.length ? `총 ${won(sum.pay)}원어치 장을 봤어요` : '장을 보면 여기에 쌓여요'}</span></span>${img('coin.webp', 76)}`, 'month', 'style="width:362px"')}</div>`;
     },
     saved: () => `${head('절약내역')}<div class="scroll pad">${S.done.length ? '<p class="label">이번 달</p>' : '<div class="empty"><b>아직 절약내역이 없어요</b>장바구니에서 장을 보면 여기에 쌓여요</div>'}${S.done.map(([d, s, n, pay, save]) => `<div class="row">${logo(s)}<span class="grow"><small>${d}, 상품 ${n}개</small><b>${STORES[s].name}</b></span><span style="text-align:right"><b>${won(pay)}원</b><small class="${save < 0 ? 'red' : 'green'}">${save < 0 ? '+' : '-'}${won(save)}원</small></span></div>`).join('')}${S.done.length ? '<p class="faint" style="padding:20px 0;font-size:14px">장바구니에서 ‘이대로 장보러 갈게요’를 누르면 여기에 쌓여요</p>' : ''}</div>`,
     stores: () => `${head('판매처 설정')}<div class="scroll pad" style="padding-bottom:72px">${btn('go', 'addstore', `${ic('search', 26)}검색하여 추가해보세요`, 'search')}<h2 style="margin:36px 0 16px;font-size:19px">등록한 판매처</h2><div style="border-top:1px solid var(--line)">${S.reg.map(s => `<div class="row" data-k="r-${s}" data-fold>${logo(s)}<span class="grow"><small>${STORES[s].at}</small><b>${STORES[s].label}</b></span>${btn('unreg', s, '삭제하기', 'faint', `aria-label="${STORES[s].name} 삭제하기" style="padding:10px 0;font-size:14px"`)}</div>`).join('')}</div></div><div class="foot">${btn('regdone', '', `총 ${S.reg.length}개의 판매처 등록하기`, 'main')}</div>`,
@@ -198,18 +199,18 @@ function storeHints(q, off) {
 function compare(it, list, at) {
     const o = list[Math.min(at, list.length - 1)], s = STORES[o.store], v = saved(it, o.store), first = STORES[list[0].store], perk = list.find(x => STORES[x.store].benefit && !gone(it.id, x.store));
     const sum = list.length < 2 ? '판매처를 더 추가하면 비교해드릴게요' : gone(it.id, list[0].store) ? '지금은 등록한 판매처가 모두 품절이에요' : first.benefit || !perk ? `가격과 조건 모두 ${josa(first.name, '이', '가')} 가장 좋아요` : `${josa(first.name, '이', '가')} 가장 저렴하되, 적립을 원한다면 ${STORES[perk.store].name}에서!`;
-    return `<div>${btn('radar', o.store, `<h3>오늘의 최저가 비교</h3><span class="faint">자세히 보기 ${ic('chev', 11, 180)}</span>`, 'more')}<dl><dt>가격</dt><dd data-f>${list.length < 2 ? '비교할 다른 판매처가 없어요' : v ? `다른 판매처에 비해 <b>평균 ${won(v)}원 ${v < 0 ? '비싸' : '저렴해'}</b>요` : '다른 판매처 <b>평균 가격</b>과 같아요'}</dd></dl><dl><dt>배송비</dt><dd data-f>${fee(o.store) ? `<b>${won(fee(o.store))}원</b>을 더한 가격이에요` : s.shipText}</dd></dl><dl><dt>쿠폰/혜택</dt><dd data-f>${s.benefit || '쿠폰이나 다른 혜택은 없어요'}</dd></dl></div><div class="robot">${img('robot.svg', 44)}<span class="sub"><b>AI 한 줄 요약</b>${sum}</span></div>`;
+    return `<div>${btn('radar', o.store, `<h3>오늘의 최저가 비교</h3><span class="faint">자세히 보기 ${ic('chev', 11, 180)}</span>`, 'more')}<dl><dt>가격</dt><dd data-f>${gone(it.id, o.store) ? '지금은 품절이에요' : !rivals(it, list, o).length ? '비교할 다른 판매처가 없어요' : v ? `다른 판매처에 비해 <b>평균 ${won(v)}원 ${v < 0 ? '비싸' : '저렴해'}</b>요` : '다른 판매처 <b>평균 가격</b>과 같아요'}</dd></dl><dl><dt>배송비</dt><dd data-f>${fee(o.store) ? `<b>${won(fee(o.store))}원</b>을 더한 가격이에요` : s.shipText}</dd></dl><dl><dt>쿠폰/혜택</dt><dd data-f>${s.benefit || '쿠폰이나 다른 혜택은 없어요'}</dd></dl></div><div class="robot">${img('robot.svg', 44)}<span class="sub"><b>AI 한 줄 요약</b>${sum}</span></div>`;
 }
 const pt = (i, r) => { const a = (i * 72 - 90) * Math.PI / 180; return [181 + Math.cos(a) * 112 * r, 172 + Math.sin(a) * 112 * r].map(n => +n.toFixed(1)); };
 const points = v => v.map((r, i) => pt(i, r)).join(' ');
-function radar(list, o) {
+function radar(it, list, o) {
     const lo = Math.min(...list.map(x => x.price)), hi = Math.max(...list.map(x => x.price)), scores = x => { const s = STORES[x.store]; return [hi > lo ? 0.35 + 0.6 * (hi - x.price) / (hi - lo) : 0.95, s.ship, s.point, s.vol, s.speed]; };
-    const mine = scores(o), rest = list.filter(x => x !== o).map(scores), avg = rest.length ? mine.map((_, i) => rest.reduce((n, r) => n + r[i], 0) / rest.length) : null;
+    const mine = scores(o), rest = rivals(it, list, o).map(scores), avg = rest.length ? mine.map((_, i) => rest.reduce((n, r) => n + r[i], 0) / rest.length) : null;
     const word = [['저렴함', '보통', '비쌈'], ['무료', '조건부 무료', '유료'], ['많음', '보통', '적음'], ['우수', '보통', '적음'], ['빠름', '보통', '느림']];
     const poly = (v, more) => `<polygon points="${points(v)}" ${more}/>`;
     const names = ['가격', '배송비', '적립혜택', '용량', '배송속도'], spot = [[181, 26], [324, 128], [272, 288], [90, 288], [38, 128]];
     return `<svg class="radar" data-v="${JSON.stringify([mine, avg])}" width="362" height="320" role="img" aria-label="${STORES[o.store].name}: ${names.map((n, i) => `${n} ${word[i][mine[i] >= 0.75 ? 0 : mine[i] >= 0.5 ? 1 : 2]}`).join(', ')}">${[1, 0.67, 0.33].map(r => poly(Array(5).fill(r), 'fill="none" stroke="#e6e6e6"')).join('')}${names.map((_, i) => `<path d="M181 172L${pt(i, 1)}" stroke="#ededed"/>`).join('')}
-        ${avg ? poly(avg, 'class="avg" fill="none" stroke="#555" stroke-width="1.5" stroke-dasharray="4 4"') : ''}${poly(mine, 'class="mine" fill="#15a14222" stroke="#15a142" stroke-width="1.5"')}${mine.map((r, i) => `<circle cx="${pt(i, r)[0]}" cy="${pt(i, r)[1]}" r="5" fill="#15a142"/>`).join('')}
+        ${poly(avg || [], 'class="avg" fill="none" stroke="#555" stroke-width="1.5" stroke-dasharray="4 4"')}${poly(mine, 'class="mine" fill="#15a14222" stroke="#15a142" stroke-width="1.5"')}${mine.map((r, i) => `<circle cx="${pt(i, r)[0]}" cy="${pt(i, r)[1]}" r="5" fill="#15a142"/>`).join('')}
         ${names.map((n, i) => `<text x="${spot[i][0]}" y="${spot[i][1]}">${n}<tspan class="w" x="${spot[i][0]}" dy="19">${word[i][mine[i] >= 0.75 ? 0 : mine[i] >= 0.5 ? 1 : 2]}</tspan></text>`).join('')}</svg>`;
 }
 
@@ -302,7 +303,7 @@ function bend(svg, from) { // 오각형이 이전 모양에서 새 모양으로 
     const to = JSON.parse(svg.dataset.v), mix = (a, b, p) => a.map((v, i) => v + (b[i] - v) * p);
     tween(svg, p => {
         const v = svg._v = to.map((t, i) => t && mix(from[i] || t, t, p));
-        $('.mine', svg).setAttribute('points', points(v[0])); if (v[1]) $('.avg', svg).setAttribute('points', points(v[1]));
+        $('.mine', svg).setAttribute('points', points(v[0])); $('.avg', svg).setAttribute('points', points(v[1] || []));
         $$('circle', svg).forEach((c, i) => { const [x, y] = pt(i, v[0][i]); c.setAttribute('cx', x); c.setAttribute('cy', y); });
     }, 480);
 }
