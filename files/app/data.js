@@ -2,10 +2,10 @@
 /* 점수(0~1)는 자세히보기의 오각형에 쓴다: ship 배송비, speed 배송 속도, point 적립, vol 용량 */
 const STORES = {
     coupang: { name: '쿠팡', label: '쿠팡 로켓배송', at: '온라인 쇼핑몰', tags: ['무료배송', '오늘도착'], shipText: '로켓배송으로 배송비는 <b>무료</b>예요', benefit: '', ship: 1, speed: 1, point: 0.2, vol: 0.7 },
-    emart: { name: '이마트', label: '이마트 범계역점', at: '경기 안양시 동안구 관양동', offline: true, tags: ['오늘도착', '포인트적립'], shipText: '매장에서 받으면 <b>무료</b>예요', benefit: '<b>포인트</b>를 적립할 수 있어요', ship: 0.6, speed: 0.8, point: 0.95, vol: 0.9 },
+    emart: { name: '이마트', label: '이마트 범계역점', at: '경기 안양시 동안구 관양동', far: '350m', offline: true, tags: ['오늘도착', '포인트적립'], shipText: '매장에서 받으면 <b>무료</b>예요', benefit: '<b>포인트</b>를 적립할 수 있어요', ship: 0.6, speed: 0.8, point: 0.95, vol: 0.9 },
     gmarket: { name: 'G마켓', label: 'G마켓 슈퍼딜', at: '온라인 쇼핑몰', tags: ['무료배송', '쿠폰적립'], shipText: '슈퍼딜 상품은 배송비가 <b>무료</b>예요', benefit: '<b>쿠폰</b>을 받을 수 있어요', ship: 1, speed: 0.5, point: 0.8, vol: 0.6 },
     lotte: { name: '롯데마트', label: '롯데마트 제타', at: '온라인 쇼핑몰', tags: ['무료배송', '쿠폰적립'], shipText: '첫 주문 배송비는 <b>무료</b>예요', benefit: '<b>쿠폰</b>을 받을 수 있어요', ship: 0.9, speed: 0.6, point: 0.7, vol: 0.8 },
-    homeplus: { name: '홈플러스', label: '홈플러스 평촌점', at: '경기 안양시 동안구 비산동', offline: true, tags: ['오늘도착', '포인트적립'], shipText: '매장에서 받으면 <b>무료</b>예요', benefit: '<b>포인트</b>를 적립할 수 있어요', ship: 0.6, speed: 0.8, point: 0.8, vol: 0.7 },
+    homeplus: { name: '홈플러스', label: '홈플러스 평촌점', at: '경기 안양시 동안구 비산동', far: '1.2km', offline: true, tags: ['오늘도착', '포인트적립'], shipText: '매장에서 받으면 <b>무료</b>예요', benefit: '<b>포인트</b>를 적립할 수 있어요', ship: 0.6, speed: 0.8, point: 0.8, vol: 0.7 },
     ssg: { name: 'SSG몰', label: 'SSG몰 쓱배송', at: '온라인 쇼핑몰', tags: ['새벽배송', '포인트적립'], shipText: '배송비 <b>3,000원</b>이 들어요', benefit: '<b>포인트</b>를 적립할 수 있어요', ship: 0.3, speed: 0.9, point: 0.9, vol: 0.7 },
     kurly: { name: '마켓컬리', label: '마켓컬리 샛별배송', at: '온라인 쇼핑몰', tags: ['새벽배송'], shipText: '배송비 <b>3,000원</b>이 들어요', benefit: '', ship: 0.3, speed: 0.95, point: 0.4, vol: 0.6 },
     oasis: { name: '오아시스', label: '오아시스 새벽배송', at: '온라인 쇼핑몰', tags: ['무료배송', '새벽배송'], shipText: '새벽배송 배송비는 <b>무료</b>예요', benefit: '', ship: 1, speed: 0.9, point: 0.3, vol: 0.6 },
